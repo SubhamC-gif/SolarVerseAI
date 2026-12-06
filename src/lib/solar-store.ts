@@ -3,11 +3,25 @@
 
 import { useState, useEffect } from "react";
 
-export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+export const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
 
 export interface CityProfile {
   name: string;
   state: string;
+  coordinates: [number, number];
   avgSunHours: number; // Daily average peak sun hours (h/day)
   monthlySunScale: number[]; // 12-month relative multiplier (mean ≈ 1.0)
   description: string;
@@ -18,14 +32,17 @@ export const CITIES_DATA: Record<string, CityProfile> = {
   Kolkata: {
     name: "Kolkata",
     state: "West Bengal",
+    coordinates: [22.5726, 88.3639],
     avgSunHours: 4.8,
     // Strong winter/spring sunshine (Feb-May), monsoon drop (Jun-Sep), autumn recovery (Oct-Nov)
-    monthlySunScale: [0.98, 1.10, 1.18, 1.15, 1.08, 0.82, 0.73, 0.77, 0.85, 1.02, 1.12, 1.00],
-    description: "East India profile with pronounced monsoon dip June–Sept and high winter/spring clearness index",
+    monthlySunScale: [0.98, 1.1, 1.18, 1.15, 1.08, 0.82, 0.73, 0.77, 0.85, 1.02, 1.12, 1.0],
+    description:
+      "East India profile with pronounced monsoon dip June–Sept and high winter/spring clearness index",
   },
   Bengaluru: {
     name: "Bengaluru",
     state: "Karnataka",
+    coordinates: [12.9716, 77.5946],
     avgSunHours: 5.3,
     monthlySunScale: [1.08, 1.14, 1.18, 1.12, 1.02, 0.85, 0.78, 0.82, 0.92, 0.98, 1.02, 1.05],
     description: "Deccan plateau profile with high baseline year-round insolation",
@@ -33,50 +50,57 @@ export const CITIES_DATA: Record<string, CityProfile> = {
   Delhi: {
     name: "Delhi",
     state: "NCR",
+    coordinates: [28.6139, 77.209],
     avgSunHours: 5.1,
-    monthlySunScale: [0.88, 1.02, 1.18, 1.22, 1.20, 1.05, 0.80, 0.82, 0.98, 1.05, 0.92, 0.82],
+    monthlySunScale: [0.88, 1.02, 1.18, 1.22, 1.2, 1.05, 0.8, 0.82, 0.98, 1.05, 0.92, 0.82],
     description: "Northern plains with high summer insolation and winter haze reduction",
   },
   Mumbai: {
     name: "Mumbai",
     state: "Maharashtra",
+    coordinates: [19.076, 72.8777],
     avgSunHours: 5.0,
-    monthlySunScale: [1.08, 1.16, 1.20, 1.22, 1.18, 0.75, 0.58, 0.62, 0.82, 1.08, 1.12, 1.09],
+    monthlySunScale: [1.08, 1.16, 1.2, 1.22, 1.18, 0.75, 0.58, 0.62, 0.82, 1.08, 1.12, 1.09],
     description: "Coastal Western profile with sharp July–August monsoon suppression",
   },
   Chennai: {
     name: "Chennai",
     state: "Tamil Nadu",
+    coordinates: [13.0827, 80.2707],
     avgSunHours: 5.4,
-    monthlySunScale: [1.02, 1.12, 1.18, 1.20, 1.14, 1.02, 0.96, 0.95, 0.94, 0.82, 0.78, 0.85],
+    monthlySunScale: [1.02, 1.12, 1.18, 1.2, 1.14, 1.02, 0.96, 0.95, 0.94, 0.82, 0.78, 0.85],
     description: "Coromandel coast with retreat/northeast monsoon dip in Oct–Nov",
   },
   Hyderabad: {
     name: "Hyderabad",
     state: "Telangana",
+    coordinates: [17.385, 78.4867],
     avgSunHours: 5.4,
-    monthlySunScale: [1.06, 1.14, 1.20, 1.18, 1.12, 0.88, 0.78, 0.80, 0.90, 1.02, 1.04, 1.02],
+    monthlySunScale: [1.06, 1.14, 1.2, 1.18, 1.12, 0.88, 0.78, 0.8, 0.9, 1.02, 1.04, 1.02],
     description: "Central plateau with dependable generation from October through May",
   },
   Ahmedabad: {
     name: "Ahmedabad",
     state: "Gujarat",
+    coordinates: [23.0225, 72.5714],
     avgSunHours: 5.6,
-    monthlySunScale: [1.02, 1.12, 1.20, 1.22, 1.20, 0.98, 0.72, 0.70, 0.88, 1.10, 1.08, 1.00],
+    monthlySunScale: [1.02, 1.12, 1.2, 1.22, 1.2, 0.98, 0.72, 0.7, 0.88, 1.1, 1.08, 1.0],
     description: "Semi-arid western region with some of India's highest annual irradiance",
   },
   Pune: {
     name: "Pune",
     state: "Maharashtra",
+    coordinates: [18.5204, 73.8567],
     avgSunHours: 5.4,
-    monthlySunScale: [1.06, 1.14, 1.20, 1.20, 1.15, 0.84, 0.70, 0.72, 0.88, 1.04, 1.06, 1.03],
+    monthlySunScale: [1.06, 1.14, 1.2, 1.2, 1.15, 0.84, 0.7, 0.72, 0.88, 1.04, 1.06, 1.03],
     description: "Western Maharashtra plateau with strong generation except peak monsoon",
   },
   Jaipur: {
     name: "Jaipur",
     state: "Rajasthan",
+    coordinates: [26.9124, 75.7873],
     avgSunHours: 5.6,
-    monthlySunScale: [0.95, 1.08, 1.20, 1.24, 1.22, 1.08, 0.82, 0.78, 0.96, 1.08, 1.02, 0.93],
+    monthlySunScale: [0.95, 1.08, 1.2, 1.24, 1.22, 1.08, 0.82, 0.78, 0.96, 1.08, 1.02, 0.93],
     description: "Desert adjacent with high solar yield throughout the year",
   },
 };
@@ -248,7 +272,7 @@ export interface UnifiedSolarMetrics {
   usableRoofArea: number; // shadow-free sq ft
   maxInstallableKw: number; // kW
   panelsCount: number; // Physical panel count at panelWatt
-  
+
   // Financials
   annualElectricityUnits: number; // From bill / tariff
   offsetUnitsKwh: number;
@@ -257,56 +281,67 @@ export interface UnifiedSolarMetrics {
   netCost: number; // ₹ (with subsidy)
   paybackYears: number; // Years
   lifetime25YearSavings: number; // ₹ with degradation
-  
+
   // Environmental
   yearlyCo2AvoidedKg: number;
   lifetimeCo2AvoidedTonnes: number;
   yearlyTreesEquivalent: number;
   lifetimeTreesEquivalent: number;
   yearlyCoalSavedKg: number;
-  
+
   // 12-Month Series
   monthlySeries: MonthlyMetric[];
   peakMonth: string;
   lowestMonth: string;
 }
 
-export function calculateSolarMetrics(settings: SolarSettings, customKw?: number, customSubsidy = 0): UnifiedSolarMetrics {
+export function calculateSolarMetrics(
+  settings: SolarSettings,
+  customKw?: number,
+  customSubsidy = 0,
+): UnifiedSolarMetrics {
   const cityProf = CITIES_DATA[settings.city] ?? CITIES_DATA[DEFAULT_CITY]!;
   const kw = customKw !== undefined ? customKw : settings.systemSizeKw;
-  
+
   const roofFactor = ROOF_USABILITY_FACTOR[settings.roofType] ?? 0.7;
   const shadeFactor = SHADING_REDUCTION_FACTOR[settings.shading] ?? 1.0;
   const dirFactor = DIRECTION_FACTOR[settings.direction] ?? 1.0;
-  
+
   // Shadow-free usable roof area
   const usableRoofArea = Math.round(settings.roofArea * roofFactor);
   // Max possible KW based on 100 sqft/kW rule
-  const maxInstallableKw = Math.max(0.5, Math.round((usableRoofArea / SHARED_SOLAR_CONSTANTS.sqftPerKw) * 10) / 10);
-  
+  const maxInstallableKw = Math.max(
+    0.5,
+    Math.round((usableRoofArea / SHARED_SOLAR_CONSTANTS.sqftPerKw) * 10) / 10,
+  );
+
   // Specific Yield (kWh per kWp per year)
   // Base formula: SunHours * 365 * PerformanceRatio * OrientationFactor * ShadingFactor
   const effectiveSunHours = cityProf.avgSunHours;
-  const yieldPerKw = Math.round(effectiveSunHours * 365 * settings.performanceRatio * dirFactor * shadeFactor);
-  
+  const yieldPerKw = Math.round(
+    effectiveSunHours * 365 * settings.performanceRatio * dirFactor * shadeFactor,
+  );
+
   // Annual generation
   const annualGenerationKwh = Math.round(kw * yieldPerKw);
   const monthlyGenerationKwh = Math.round(annualGenerationKwh / 12);
   const panelsCount = Math.ceil((kw * 1000) / SHARED_SOLAR_CONSTANTS.panelWatt);
-  
+
   // Consumption from monthly bill
-  const monthlyConsumptionUnits = settings.tariff > 0 ? Math.round(settings.monthlyBill / settings.tariff) : 350;
+  const monthlyConsumptionUnits =
+    settings.tariff > 0 ? Math.round(settings.monthlyBill / settings.tariff) : 350;
   const annualElectricityUnits = monthlyConsumptionUnits * 12;
-  
+
   // Net offsetting
   const offsetUnitsKwh = Math.min(annualGenerationKwh, annualElectricityUnits);
   const yearlySavings = Math.round(offsetUnitsKwh * settings.tariff);
-  
+
   // Costs & Payback
   const grossCost = Math.round(kw * settings.costPerKw);
   const netCost = Math.max(0, grossCost - customSubsidy);
-  const paybackYears = yearlySavings > 0 && netCost > 0 ? Number((netCost / yearlySavings).toFixed(1)) : 0;
-  
+  const paybackYears =
+    yearlySavings > 0 && netCost > 0 ? Number((netCost / yearlySavings).toFixed(1)) : 0;
+
   // 25-Year Cumulative Savings with 0.5% yearly degradation
   let cumulativeSavings = 0;
   for (let year = 0; year < 25; year++) {
@@ -314,36 +349,43 @@ export function calculateSolarMetrics(settings: SolarSettings, customKw?: number
     cumulativeSavings += degradedGen * settings.tariff;
   }
   const lifetime25YearSavings = Math.round(cumulativeSavings);
-  
+
   // Environmental
   const yearlyCo2AvoidedKg = Math.round(annualGenerationKwh * settings.gridCo2Factor);
   const yearlyCoalSavedKg = Math.round(annualGenerationKwh * SHARED_SOLAR_CONSTANTS.coalKgPerKwh);
-  const yearlyTreesEquivalent = Math.round(yearlyCo2AvoidedKg / SHARED_SOLAR_CONSTANTS.treeCo2KgPerYear);
-  
+  const yearlyTreesEquivalent = Math.round(
+    yearlyCo2AvoidedKg / SHARED_SOLAR_CONSTANTS.treeCo2KgPerYear,
+  );
+
   let cumulativeCo2Kg = 0;
   for (let year = 0; year < 25; year++) {
-    cumulativeCo2Kg += annualGenerationKwh * Math.pow(1 - settings.degradation, year) * settings.gridCo2Factor;
+    cumulativeCo2Kg +=
+      annualGenerationKwh * Math.pow(1 - settings.degradation, year) * settings.gridCo2Factor;
   }
   const lifetimeCo2AvoidedTonnes = Math.round(cumulativeCo2Kg / 1000);
-  const lifetimeTreesEquivalent = Math.round(cumulativeCo2Kg / (SHARED_SOLAR_CONSTANTS.treeCo2KgPerYear * 25));
-  
+  const lifetimeTreesEquivalent = Math.round(
+    cumulativeCo2Kg / (SHARED_SOLAR_CONSTANTS.treeCo2KgPerYear * 25),
+  );
+
   // 12-month series
   let peakExpected = -1;
   let peakMonth: string = MONTHS[0] ?? "Jan";
   let lowestExpected = Infinity;
   let lowestMonth: string = MONTHS[0] ?? "Jan";
-  
+
   const monthlySeries: MonthlyMetric[] = MONTHS.map((month, i) => {
     const scale = cityProf.monthlySunScale[i] ?? 1.0;
     const monthSun = Number((cityProf.avgSunHours * scale).toFixed(1));
     const days = DAYS_IN_MONTH[i] ?? 30;
     // Monthly generation = kw * dailySunHours * days * PR * dir * shade
-    const expected = Math.round(kw * monthSun * days * settings.performanceRatio * dirFactor * shadeFactor);
+    const expected = Math.round(
+      kw * monthSun * days * settings.performanceRatio * dirFactor * shadeFactor,
+    );
     const monthOffset = Math.min(expected, monthlyConsumptionUnits);
     const savings = Math.round(monthOffset * settings.tariff);
     const exportKwh = Math.max(0, expected - monthlyConsumptionUnits);
     const importKwh = Math.max(0, monthlyConsumptionUnits - expected);
-    
+
     if (expected > peakExpected) {
       peakExpected = expected;
       peakMonth = month;
@@ -352,7 +394,7 @@ export function calculateSolarMetrics(settings: SolarSettings, customKw?: number
       lowestExpected = expected;
       lowestMonth = month;
     }
-    
+
     return {
       month,
       days,
@@ -364,7 +406,7 @@ export function calculateSolarMetrics(settings: SolarSettings, customKw?: number
       importKwh,
     };
   });
-  
+
   return {
     city: settings.city,
     sunHours: cityProf.avgSunHours,

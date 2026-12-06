@@ -197,8 +197,22 @@ const INITIAL_TASKS: Task[] = [
   },
 ];
 
-export function PredictiveMaintenance() {
+export function PredictiveMaintenance({
+  capacityKw = PLANT_KWP,
+  plantName = PLANT_NAME,
+}: {
+  capacityKw?: number;
+  plantName?: string;
+}) {
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  const capacityScale = capacityKw / PLANT_KWP;
+  const atRisk = AT_RISK.map((item) => ({
+    ...item,
+    rupeesPerDay: item.rupeesPerDay * capacityScale,
+    thirtyDay: item.thirtyDay * capacityScale,
+  }));
+  const dailyDelayCost = DAILY_DELAY_COST * capacityScale;
+  const totalThirtyDay = TOTAL_30_DAY * capacityScale;
   const [draft, setDraft] = useState<{
     task: string;
     inverter: string;
@@ -230,7 +244,7 @@ export function PredictiveMaintenance() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Demo data. Rule-based estimates for {PLANT_NAME} — not live telemetry.
+        Demo data. Rule-based estimates for {plantName} ({capacityKw} kWp) — not live telemetry.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -383,17 +397,17 @@ export function PredictiveMaintenance() {
         </Table>
       </Panel>
 
-      <Panel title="Cost of waiting">
+      <Panel title="Cost of waiting · Demo data">
         <div className="mb-4 grid gap-4 sm:grid-cols-3">
           <Metric label="At-risk inverters" value={String(AT_RISK.length)} hint="Health below 60" />
           <Metric
             label="Cost of delay per day"
-            value={inr(DAILY_DELAY_COST)}
+            value={inr(dailyDelayCost)}
             hint="Across at-risk inverters"
           />
           <Metric
             label="30-day cost of delay"
-            value={inr(TOTAL_30_DAY)}
+            value={inr(totalThirtyDay)}
             hint="If repairs are deferred"
           />
         </div>
@@ -415,7 +429,7 @@ export function PredictiveMaintenance() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {AT_RISK.map((inv) => (
+              {atRisk.map((inv) => (
                 <TableRow key={inv.name}>
                   <TableCell className="font-medium">{inv.name}</TableCell>
                   <TableCell className="tnum text-right">

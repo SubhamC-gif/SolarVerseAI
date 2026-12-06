@@ -1,0 +1,13 @@
+.dark .leaflet-tile-pane {
+  filter: brightness(0.78) invert(0.88) hue-rotate(180deg) saturate(0.72);
+}
+
+.plant-map-popup button[data-view-plant] {
+  margin-top: 0.5rem;
+  border: 1px solid #d99a36;
+  border-radius: 0.375rem;
+  padding: 0.3rem 0.65rem;
+  color: #174b38;
+  background: #fff8ed;
+  cursor: pointer;
+}

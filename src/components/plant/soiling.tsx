@@ -22,7 +22,6 @@ import { cn } from "@/lib/utils";
 // stable across reloads.
 
 // Daily potential generation for the whole plant (kWh/day) = kWp x peak sun hours.
-const DAILY_KWH = PLANT_KWP * 5.6;
 // Soiling added on a dusty day (%), the seeded noise below makes it vary.
 const DUST_RATE = 0.32;
 // Days where rain washed the panels partially clean.
@@ -63,11 +62,19 @@ function dayDate(day: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function SoilingTooltip({ active, payload }: { active?: boolean; payload?: unknown[] }) {
+function SoilingTooltip({
+  active,
+  payload,
+  dailyKwh,
+}: {
+  active?: boolean;
+  payload?: unknown[];
+  dailyKwh: number;
+}) {
   if (!active || !payload?.length) return null;
   const d = (payload[0] as { payload?: SoilingDay } | undefined)?.payload;
   if (!d) return null;
-  const lostRs = (DAILY_KWH * d.soilingPct * TARIFF_PER_KWH) / 100;
+  const lostRs = (dailyKwh * d.soilingPct * TARIFF_PER_KWH) / 100;
   return (
     <div className="rounded-lg border bg-card p-3 text-sm shadow-soft">
       <p className="font-medium text-forest">Day {d.day}</p>
@@ -79,8 +86,15 @@ function SoilingTooltip({ active, payload }: { active?: boolean; payload?: unkno
   );
 }
 
-export function SoilingAnalytics() {
+export function SoilingAnalytics({
+  capacityKw = PLANT_KWP,
+  plantName = PLANT_NAME,
+}: {
+  capacityKw?: number;
+  plantName?: string;
+}) {
   const [series, setSeries] = useState<SoilingDay[]>(BASE_SERIES);
+  const dailyKwh = capacityKw * 5.6;
   const [cost, setCost] = useState(3000);
 
   const lastCleanIdx = useMemo(() => {
@@ -95,16 +109,16 @@ export function SoilingAnalytics() {
   const daysSinceCleaning = current.day - lastCleaned.day;
 
   const month = series.slice(-30);
-  const energyLostKwh = month.reduce((sum, d) => sum + (DAILY_KWH * d.soilingPct) / 100, 0);
+  const energyLostKwh = month.reduce((sum, d) => sum + (dailyKwh * d.soilingPct) / 100, 0);
   const rupeesLost = energyLostKwh * TARIFF_PER_KWH;
 
   // Value lost to soiling since the last cleaning — compared against cleaning cost.
   const since = series.slice(lastCleanIdx);
   const lossSinceCleaning = since.reduce(
-    (sum, d) => sum + (DAILY_KWH * d.soilingPct * TARIFF_PER_KWH) / 100,
+    (sum, d) => sum + (dailyKwh * d.soilingPct * TARIFF_PER_KWH) / 100,
     0,
   );
-  const dailyLossNow = (DAILY_KWH * current.soilingPct * TARIFF_PER_KWH) / 100;
+  const dailyLossNow = (dailyKwh * current.soilingPct * TARIFF_PER_KWH) / 100;
   const shouldClean = lossSinceCleaning >= cost;
   const daysToBreakEven =
     dailyLossNow > 0 ? Math.max(0, Math.ceil((cost - lossSinceCleaning) / dailyLossNow)) : 0;
@@ -120,7 +134,8 @@ export function SoilingAnalytics() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Demo data. Illustrative soiling estimates for {PLANT_NAME} — rule-based, not live sensors.
+        Demo data. Illustrative soiling estimates for {plantName} ({capacityKw} kWp) — not live
+        sensors.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -149,7 +164,7 @@ export function SoilingAnalytics() {
         />
       </div>
 
-      <Panel title="Soiling trend — last 60 days">
+      <Panel title="Soiling trend — last 60 days · Demo data">
         <div className="h-72">
           <ResponsiveContainer>
             <LineChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -169,7 +184,7 @@ export function SoilingAnalytics() {
                 unit="%"
                 domain={[0, "dataMax + 1"]}
               />
-              <Tooltip content={<SoilingTooltip />} />
+              <Tooltip content={<SoilingTooltip dailyKwh={dailyKwh} />} />
               {series
                 .filter((d) => d.cleaned)
                 .map((d) => (

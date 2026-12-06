@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Cloud, CloudRain, CloudSun, Sun, type LucideIcon } from "lucide-react";
 import {
   Bar,
@@ -37,8 +37,8 @@ const WEATHER: Record<WeatherKey, { label: string; factor: number; Icon: LucideI
 
 // Estimated daily generation: kWp x sun hours x performance ratio x weather factor.
 const PERFORMANCE_RATIO = 0.78;
-const dailyKwh = (sunHours: number, weather: WeatherKey) =>
-  PLANT_KWP * sunHours * PERFORMANCE_RATIO * WEATHER[weather].factor;
+const dailyKwh = (capacityKw: number, sunHours: number, weather: WeatherKey) =>
+  capacityKw * sunHours * PERFORMANCE_RATIO * WEATHER[weather].factor;
 
 const compactRs = (n: number) => `₹${(n / 1000).toFixed(1)}k`;
 
@@ -51,11 +51,6 @@ const WEEK: { day: string; weather: WeatherKey; sunHours: number }[] = [
   { day: "Sat", weather: "sunny", sunHours: 6.2 },
   { day: "Sun", weather: "sunny", sunHours: 6.3 },
 ];
-
-const weekRows = WEEK.map((d) => {
-  const kwh = Math.round(dailyKwh(d.sunHours, d.weather));
-  return { ...d, kwh, rupees: kwh * TARIFF_PER_KWH };
-});
 
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const MONTH_SUN = [5.0, 5.5, 6.0, 6.4, 6.5, 6.0, 4.9, 4.8, 5.5, 5.9, 5.3, 4.9];
@@ -74,13 +69,6 @@ const MONTH_WEATHER: WeatherKey[] = [
   "sunny",
 ];
 
-const monthRows = MONTHS.map((month, i) => {
-  const sunHours = MONTH_SUN[i]!;
-  const weather = MONTH_WEATHER[i]!;
-  const kwh = Math.round(dailyKwh(sunHours, weather) * DAYS_IN_MONTH[i]!);
-  return { month, weather, sunHours, kwh, rupees: kwh * TARIFF_PER_KWH };
-});
-
 /** X-axis tick that shows the day's weather icon above the day label. */
 function WeatherTick({
   x = 0,
@@ -91,7 +79,7 @@ function WeatherTick({
   y?: number;
   payload?: { value?: string | number };
 }) {
-  const row = weekRows.find((r) => r.day === payload?.value);
+  const row = WEEK.find((r) => r.day === payload?.value);
   const Icon = row ? WEATHER[row.weather].Icon : Sun;
   return (
     <g transform={`translate(${x},${y})`}>
@@ -113,7 +101,19 @@ function WeekTooltip({
   label?: string | number;
 }) {
   if (!active || !payload?.length) return null;
-  const row = weekRows.find((r) => r.day === label);
+  const row = (
+    payload[0] as
+      | {
+          payload?: {
+            day: string;
+            weather: WeatherKey;
+            sunHours: number;
+            kwh: number;
+            rupees: number;
+          };
+        }
+      | undefined
+  )?.payload;
   if (!row) return null;
   const Icon = WEATHER[row.weather].Icon;
   return (
@@ -131,8 +131,32 @@ function WeekTooltip({
   );
 }
 
-export function GenerationForecast() {
+export function GenerationForecast({
+  capacityKw = PLANT_KWP,
+  plantName = PLANT_NAME,
+}: {
+  capacityKw?: number;
+  plantName?: string;
+}) {
   const [range, setRange] = useState<"week" | "month">("week");
+  const weekRows = useMemo(
+    () =>
+      WEEK.map((day) => {
+        const kwh = Math.round(dailyKwh(capacityKw, day.sunHours, day.weather));
+        return { ...day, kwh, rupees: kwh * TARIFF_PER_KWH };
+      }),
+    [capacityKw],
+  );
+  const monthRows = useMemo(
+    () =>
+      MONTHS.map((month, index) => {
+        const sunHours = MONTH_SUN[index]!;
+        const weather = MONTH_WEATHER[index]!;
+        const kwh = Math.round(dailyKwh(capacityKw, sunHours, weather) * DAYS_IN_MONTH[index]!);
+        return { month, weather, sunHours, kwh, rupees: kwh * TARIFF_PER_KWH };
+      }),
+    [capacityKw],
+  );
 
   const weekKwh = weekRows.reduce((sum, d) => sum + d.kwh, 0);
   const weekRs = weekRows.reduce((sum, d) => sum + d.rupees, 0);
@@ -145,8 +169,8 @@ export function GenerationForecast() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Demo data. Estimates for {PLANT_NAME} using kWp × sun hours × {PERFORMANCE_RATIO} × weather
-        factor.
+        Demo data. Estimates for {plantName} ({capacityKw} kWp) using sun hours ×{" "}
+        {PERFORMANCE_RATIO} × weather factor.
       </p>
 
       <div className="inline-flex rounded-lg border p-1">
@@ -183,7 +207,7 @@ export function GenerationForecast() {
             />
           </div>
 
-          <Panel title="Generation forecast — next 7 days">
+          <Panel title="Generation forecast — next 7 days · Demo data">
             <div className="h-72">
               <ResponsiveContainer>
                 <BarChart data={weekRows} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
@@ -236,7 +260,7 @@ export function GenerationForecast() {
             />
           </div>
 
-          <Panel title="Monthly generation forecast">
+          <Panel title="Monthly generation forecast · Demo data">
             <div className="h-64">
               <ResponsiveContainer>
                 <LineChart data={monthRows}>

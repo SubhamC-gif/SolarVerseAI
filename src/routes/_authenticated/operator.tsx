@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireRole } from "@/lib/auth";
 import { useDeferredValue, useState } from "react";
-import { Activity, ScanSearch, LineChart, Wind, Wrench } from "lucide-react";
+import { Activity, ScanSearch, LineChart, Wind, Wrench, MapPinned } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { PlantMonitoring } from "@/components/plant/monitoring";
 import { FaultDetection } from "@/components/plant/faults";
 import { GenerationForecast } from "@/components/plant/forecast";
 import { SoilingAnalytics } from "@/components/plant/soiling";
 import { PredictiveMaintenance } from "@/components/plant/maintenance";
+import { PlantSites } from "@/components/plant/sites";
+import { PLANT_KWP, PLANT_NAME } from "@/lib/plant-data";
+import type { Plant } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/operator")({
   beforeLoad: () => requireRole("operator"),
@@ -38,10 +41,14 @@ const NAV = [
   { icon: LineChart, label: "Generation Forecasting", to: "/operator" },
   { icon: Wind, label: "Soiling Analytics", to: "/operator" },
   { icon: Wrench, label: "Predictive Maintenance", to: "/operator" },
+  { icon: MapPinned, label: "Plant Sites", to: "/operator" },
 ] as const;
 
 function Operator() {
   const [view, setView] = useState<string>("Plant Monitoring");
+  const [selectedPlant, setSelectedPlant] = useState<Plant | null>(null);
+  const capacityKw = selectedPlant?.capacity_kw ?? PLANT_KWP;
+  const plantName = selectedPlant?.name ?? PLANT_NAME;
   const contentView = useDeferredValue(view);
 
   const nav = NAV.map((n) => ({
@@ -62,15 +69,20 @@ function Operator() {
       badge="Demo data"
     >
       {contentView === "Plant Monitoring" ? (
-        <PlantMonitoring />
+        <PlantMonitoring capacityKw={capacityKw} plantName={plantName} />
       ) : contentView === "Fault Detection" ? (
         <FaultDetection />
       ) : contentView === "Generation Forecasting" ? (
-        <GenerationForecast />
+        <GenerationForecast capacityKw={capacityKw} plantName={plantName} />
       ) : contentView === "Soiling Analytics" ? (
-        <SoilingAnalytics />
+        <SoilingAnalytics capacityKw={capacityKw} plantName={plantName} />
+      ) : contentView === "Predictive Maintenance" ? (
+        <PredictiveMaintenance capacityKw={capacityKw} plantName={plantName} />
       ) : (
-        <PredictiveMaintenance />
+        <PlantSites
+          initialSelectedId={selectedPlant?.id ?? "demo-jaipur"}
+          onSelectPlant={setSelectedPlant}
+        />
       )}
     </DashboardShell>
   );
