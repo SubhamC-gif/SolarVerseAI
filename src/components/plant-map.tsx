@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
+import "@/components/plant-map.css";
 import { isValidLatLng, roundCoordinate } from "@/lib/plant-site";
 import type { PlantSiteStatus } from "@/lib/plant-site";
 
@@ -146,7 +147,7 @@ export function PlantMap({
     markerRefs.current.clear();
     for (const point of points) {
       if (!isValidLatLng(point.lat, point.lng)) continue;
-      const color = point.demo ? "#d69e16" : STATUS_COLOR[point.status ?? "offline"];
+      const color = STATUS_COLOR[point.status ?? "offline"];
       const selected = point.id === selectedId;
       const marker = Lf.circleMarker([point.lat, point.lng], {
         radius: selected ? 9 : 5,
@@ -196,7 +197,7 @@ export function PlantMap({
     for (const point of points) {
       const marker = markerRefs.current.get(point.id);
       if (!marker) continue;
-      const color = point.demo ? "#d69e16" : STATUS_COLOR[point.status ?? "offline"];
+      const color = STATUS_COLOR[point.status ?? "offline"];
       const selected = point.id === selectedId;
       marker.setRadius(selected ? 9 : 5);
       marker.setStyle({ color: selected ? "#d69e16" : color, weight: selected ? 4 : 2 });
