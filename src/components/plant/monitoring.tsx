@@ -25,10 +25,10 @@ import {
   dailyGeneration,
   panelStatusSummary,
   panels,
-  powerCurve,
   type PanelStatus,
 } from "@/lib/plant-data";
 import { fmt, inr } from "@/lib/solar";
+import { plantDay } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 // Illustrative "current" instant used for the live KPIs.
@@ -57,7 +57,18 @@ const INV_STATUS: Record<InverterStatus, { label: string; chip: string }> = {
   offline: { label: "Offline", chip: "bg-muted text-muted-foreground" },
 };
 
-export function PlantMonitoring() {
+export function PlantMonitoring({
+  capacityKw = PLANT_KWP,
+  plantName = PLANT_NAME,
+}: {
+  capacityKw?: number;
+  plantName?: string;
+}) {
+  const powerCurve = plantDay(capacityKw).map((point) => ({
+    hour: point.hour,
+    powerKw: point.actual * 1000,
+    irradiance: point.irradiance,
+  }));
   const now = powerCurve.find((p) => p.hour === NOW_HOUR) ?? powerCurve[powerCurve.length - 1]!;
   const peakKw = Math.max(...powerCurve.map((p) => p.powerKw));
 
@@ -65,10 +76,12 @@ export function PlantMonitoring() {
   const todayKwh = Math.round(powerCurve.reduce((sum, p) => sum + p.powerKw, 0));
   // Performance ratio = actual energy / the energy the irradiance would deliver at STC.
   const irrKwhPerM2 = powerCurve.reduce((sum, p) => sum + p.irradiance, 0) / 1000;
-  const performanceRatio = todayKwh / (PLANT_KWP * irrKwhPerM2);
+  const performanceRatio = todayKwh / (capacityKw * irrKwhPerM2);
 
-  const avgDailyKwh = dailyGeneration.reduce((sum, d) => sum + d.kwh, 0) / dailyGeneration.length;
-  const cuf = (avgDailyKwh / (PLANT_KWP * 24)) * 100;
+  const capacityScale = capacityKw / PLANT_KWP;
+  const avgDailyKwh =
+    (dailyGeneration.reduce((sum, d) => sum + d.kwh, 0) / dailyGeneration.length) * capacityScale;
+  const cuf = (avgDailyKwh / (capacityKw * 24)) * 100;
 
   const summary = panelStatusSummary();
   const availability = ((panels.length - summary.offline) / panels.length) * 100;
@@ -117,7 +130,7 @@ export function PlantMonitoring() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Demo data. Illustrative figures for {PLANT_NAME}.
+        Demo data. Illustrative figures for {plantName}.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -148,7 +161,7 @@ export function PlantMonitoring() {
         />
       </div>
 
-      <Panel title="Today's power curve">
+      <Panel title="Today's power curve · Demo data">
         <div className="h-64">
           <ResponsiveContainer>
             <AreaChart data={powerCurve}>
